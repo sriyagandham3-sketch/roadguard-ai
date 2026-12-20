@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RoadGuard AI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0c12">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0a0c12;--card:#141824;--card2:#1b2030;--line:#262d40;--fg:#f1f3f8;--mut:#8f98ad;--acc:#ff9f1a;--low:#f5c451;--medium:#ff9f1a;--high:#ff453a;--ok:#34d27b}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 400px at 80% -10%,#ff9f1a22,transparent),var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px;max-width:760px;margin:auto}
+.logo{font-weight:800;font-size:1.2rem;display:flex;gap:8px;align-items:center}.logo i{font-style:normal;background:linear-gradient(135deg,#ffb338,#ff453a);border-radius:10px;width:30px;height:30px;display:grid;place-items:center}
+.chips{display:flex;gap:6px}.chip{font-size:.7rem;padding:4px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut)}.chip.ok{color:var(--ok);border-color:#34d27b55}
+main{max-width:760px;margin:auto;padding:0 16px}
+section{display:none}section.on{display:block;animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.hero{background:linear-gradient(135deg,#ff9f1a,#ff453a);border-radius:22px;padding:22px;color:#1a0b00;margin-bottom:14px}
+.hero h1{font-size:1.5rem;line-height:1.15;letter-spacing:-.02em}.hero p{margin:8px 0 14px;opacity:.8;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.stat b{display:block;font-size:1.7rem;letter-spacing:-.02em}.stat span{font-size:.72rem;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:12px}
+.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--card2)}.bar span{transition:width .5s}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:.78rem;color:var(--mut)}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.btn{padding:13px 18px;border:0;border-radius:14px;background:var(--acc);color:#1a1100;font-weight:800;font-size:.95rem;cursor:pointer;text-align:center}
+.btn.alt{background:var(--card2);color:var(--fg);border:1px solid var(--line)}.btn.dark{background:#1a0b00;color:#fff}.btn.stop{background:var(--high);color:#fff}
+.row{display:flex;gap:10px;margin:14px 0}.row .btn{flex:1}
+.stage{position:relative;border-radius:22px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:4/3}
+.stage:after{content:"";position:absolute;inset:14px;border:2px solid #ffffff30;border-radius:14px;pointer-events:none}
+canvas#view{width:100%;height:100%;object-fit:contain;display:block}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);padding:24px}.empty span{font-size:2.4rem;display:block;margin-bottom:6px}
+.pill{position:absolute;top:14px;padding:6px 12px;border-radius:99px;background:#000b;backdrop-filter:blur(8px);font-weight:700;font-size:.82rem;z-index:2;font-variant-numeric:tabular-nums}
+#fps{left:14px}#cnt{right:14px}
+details summary{cursor:pointer;font-weight:700}
+label.s{display:block;margin-top:12px;color:var(--mut);font-size:.84rem}label.s b{color:var(--fg);float:right}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--mut);font-size:.88rem}
+.filters{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}.fb{flex:none;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;font-size:.8rem;cursor:pointer}.fb.on{background:var(--acc);color:#1a1100;border-color:var(--acc)}
+#map{height:56vh;border-radius:20px;border:1px solid var(--line)}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+.item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.item img,.item .ph{width:64px;height:48px;border-radius:10px;object-fit:cover;background:var(--card2);flex:none}
+.item .m{flex:1;font-size:.8rem;color:var(--mut);min-width:0}.item .m b{color:var(--fg);font-size:.9rem;text-transform:capitalize}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.68rem;font-weight:800;margin-left:6px;cursor:pointer;background:var(--card2);color:var(--mut)}
+.tag.reported{background:#3b82f633;color:#7db4ff}.tag.fixed{background:#34d27b33;color:var(--ok)}
+.ib{background:0;border:0;color:var(--mut);font-size:1.05rem;cursor:pointer;padding:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:4px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#0a0c12ee;backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:160px;padding:8px 4px;border:0;border-radius:12px;background:0;color:var(--mut);font-weight:700;font-size:.72rem;cursor:pointer}nav button span{display:block;font-size:1.2rem}nav button.on{background:var(--card);color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--acc);color:#1a1100;padding:10px 16px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center;z-index:999}#toast.on{opacity:1}
+#warn{position:fixed;top:0;left:0;right:0;z-index:998;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(90deg,#ff453a,#ff9f1a);color:#1a0b00;font-weight:800;text-align:center}
+nav b{font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="logo"><i>🛣️</i>RoadGuard <span style="color:var(--acc)">AI</span></div>
+<div class="chips"><span class="chip" id="mchip">Model…</span><span class="chip" id="gchip">GPS off</span></div></header>
+<div id="warn" hidden></div>
+<main>
+<section id="t-home" class="on">
+  <div class="hero"><h1 data-i="h1">Safer roads,<br>one scan at a time.</h1><p data-i="hp">Your phone detects potholes live, tags them with GPS and severity, and builds a repair map.</p>
+    <button class="btn dark" onclick="go('scan')" data-i="ss">Start scanning →</button></div>
+  <div class="grid"><div class="stat"><b id="s1">0</b><span data-i="st1">Potholes found</span></div><div class="stat"><b id="s2" style="color:var(--high)">0</b><span data-i="st2">High severity</span></div><div class="stat"><b id="s3" style="color:var(--ok)">0</b><span data-i="st3">Fixed</span></div></div>
+  <div class="card"><h3 data-i="sm">Severity mix</h3><div class="bar"><span id="b1" style="background:var(--low)"></span><span id="b2" style="background:var(--medium)"></span><span id="b3" style="background:var(--high)"></span></div>
+    <div class="legend"><span><i style="background:var(--low)"></i>Low</span><span><i style="background:var(--medium)"></i>Medium</span><span><i style="background:var(--high)"></i>High</span></div></div>
+  <div class="card"><h3 data-i="wsp">Worst spots</h3><div id="worst"></div></div>
+  <div class="card"><label class="chk" style="margin:0"><input type="checkbox" id="warnon"> <span data-i="wl">Warn me about saved potholes ahead (works with the camera off)</span></label></div>
+  <button class="btn alt" style="width:100%" onclick="demo()">Load demo data (for screenshots)</button>
+</section>
+<section id="t-scan">
+  <div class="stage"><canvas id="view" width="640" height="480"></canvas>
+    <div class="empty" id="empty"><div><span>📷</span>Start the camera or test a photo</div></div>
+    <div class="pill" id="fps" hidden>– FPS</div><div class="pill" id="cnt" hidden>0 potholes</div></div>
+  <div class="row"><button class="btn" id="camBtn">Start camera</button><label class="btn alt"><span data-i="tp">Test a photo</span><input type="file" id="file" accept="image/*" hidden></label></div>
+  <details class="card"><summary>Detection settings</summary>
+    <label class="s">Confidence <b id="cv">0.45</b><input type="range" id="conf" min="0.2" max="0.9" step="0.05" value="0.45"></label>
+    <label class="s">Ignore top of frame <b id="tv">20%</b><input type="range" id="top" min="0" max="50" step="5" value="20"></label>
+    <label class="s">Minimum size <b id="sv">0.2%</b><input type="range" id="minsz" min="1" max="20" step="1" value="2"></label>
+    <label class="s">GPS look-ahead <b id="av">8 m</b><input type="range" id="ahead" min="0" max="20" step="1" value="8"></label>
+    <label class="chk"><input type="checkbox" id="auto" checked> Auto-save detections with GPS</label>
+    <label class="chk"><input type="checkbox" id="alert" checked> Beep and vibrate on new pothole</label></details>
+</section>
+<section id="t-map"><div class="filters" id="filters"></div><div style="position:relative"><div id="map"></div><button class="btn" onclick="locate()" style="position:absolute;right:12px;bottom:12px;z-index:500;padding:10px 14px" title="My location">📍</button></div></section>
+<section id="t-log"><div class="row" style="margin-top:0"><button class="btn alt" id="csv">Export CSV</button><button class="btn alt" id="clr">Clear all</button></div>
+  <div class="card" id="list"></div></section>
+</main>
+<nav><button data-t="home" class="on"><span>🏠</span><b data-i="nh">Home</b></button><button data-t="scan"><span>📷</span><b data-i="ns">Scan</b></button><button data-t="map"><span>🗺️</span><b data-i="nm">Map</b></button><button data-t="log"><span>📋</span><b data-i="nr">Reports</b></button></nav>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// Smaller model: open the page as  ?model=pothole_416.onnx&size=416
+const Q=new URLSearchParams(location.search), MODEL=Q.get("model")||"pothole_v1.onnx", SIZE=parseInt(Q.get("size"))||640;
+const COL={low:"#f5c451",medium:"#ff9f1a",high:"#ff453a"}, ORD={low:0,medium:1,high:2};
+const $=id=>document.getElementById(id), RAD=Math.PI/180;
+const store={get(){try{return JSON.parse(localStorage.getItem("roadscan")||"[]")}catch(e){return[]}},set(v){try{localStorage.setItem("roadscan",JSON.stringify(v))}catch(e){}}};
+let log=store.get().map(r=>({status:"open",...r})),session,video,running=false,pos=null,prevPos=null,heading=null,hist=[],map,layer,watchId,filt="all";
+const view=$("view"),vctx=view.getContext("2d"),lb=document.createElement("canvas");lb.width=lb.height=SIZE;
+const lctx=lb.getContext("2d",{willReadFrequently:true});
+
+// ---------- model ----------
+ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+(async()=>{try{session=await ort.InferenceSession.create(MODEL,{executionProviders:["wasm"]});$("mchip").textContent="Model ready";$("mchip").classList.add("ok")}
+catch(e){$("mchip").textContent="Model error";toast("Could not load "+MODEL+": "+e.message)}})();
+function preprocess(src,sw,sh){
+  const r=Math.min(SIZE/sw,SIZE/sh),nw=Math.round(sw*r),nh=Math.round(sh*r),px=(SIZE-nw)/2,py=(SIZE-nh)/2;
+  lctx.fillStyle="#727272";lctx.fillRect(0,0,SIZE,SIZE);lctx.drawImage(src,px,py,nw,nh);
+  const d=lctx.getImageData(0,0,SIZE,SIZE).data,n=SIZE*SIZE,f=new Float32Array(3*n);
+  for(let i=0;i<n;i++){f[i]=d[i*4]/255;f[n+i]=d[i*4+1]/255;f[2*n+i]=d[i*4+2]/255}
+  return{tensor:new ort.Tensor("float32",f,[1,3,SIZE,SIZE]),r,px,py};
+}
+function iou(a,b){const x1=Math.max(a.x,b.x),y1=Math.max(a.y,b.y),x2=Math.min(a.x+a.w,b.x+b.w),y2=Math.min(a.y+a.h,b.y+b.h);
+  const i=Math.max(0,x2-x1)*Math.max(0,y2-y1),u=a.w*a.h+b.w*b.h-i,sm=Math.min(a.w*a.h,b.w*b.h);return Math.max(i/u,.8*i/sm)}
+const sev=(b,sw,sh)=>{const a=b.w*b.h/(sw*sh);return a>.05?"high":a>.015?"medium":"low"};
+function postprocess(out,p,sw,sh){
+  const conf=+$("conf").value,topY=sh*(+$("top").value)/100,minA=(+$("minsz").value)/1000,[,c,n]=out.dims,d=out.data,bx=[];
+  for(let i=0;i<n;i++){let s=0;for(let k=4;k<c;k++)s=Math.max(s,d[k*n+i]);if(s<conf)continue;
+    const w=d[2*n+i]/p.r,h=d[3*n+i]/p.r,x=(d[i]-d[2*n+i]/2-p.px)/p.r,y=(d[n+i]-d[3*n+i]/2-p.py)/p.r,ar=w/h;
+    if(w*h/(sw*sh)<minA||ar<.25||ar>10||y+h/2<topY)continue;bx.push({x,y,w,h,s})}
+  bx.sort((a,b)=>b.s-a.s);const keep=[];
+  for(const b of bx)if(keep.every(k=>iou(k,b)<.45)){b.sev=sev(b,sw,sh);keep.push(b)}
+  return keep;
+}
+async function detect(src,sw,sh){const p=preprocess(src,sw,sh),r=await session.run({[session.inputNames[0]]:p.tensor});return postprocess(r[session.outputNames[0]],p,sw,sh)}
+function confirmBoxes(b){const o=b.filter(x=>hist.some(h=>h.some(y=>iou(x,y)>.3)));hist.push(b);if(hist.length>3)hist.shift();return o}
+function draw(src,sw,sh,boxes){
+  view.width=sw;view.height=sh;vctx.drawImage(src,0,0,sw,sh);
+  const lw=Math.max(3,sw/220),fs=Math.max(14,sw/38);vctx.font=`700 ${fs}px system-ui`;
+  for(const b of boxes){const c=COL[b.sev];vctx.strokeStyle=c;vctx.lineWidth=lw;vctx.strokeRect(b.x,b.y,b.w,b.h);
+    const t=`${b.sev} ${Math.round(b.s*100)}%`,tw=vctx.measureText(t).width+12,ty=Math.max(0,b.y-fs-6);
+    vctx.fillStyle=c;vctx.fillRect(b.x,ty,tw,fs+6);vctx.fillStyle="#1a1100";vctx.fillText(t,b.x+6,ty+fs)}
+}
+
+// ---------- GPS ----------
+function dist(a,b){const R=6371e3,dl=(b.lat-a.lat)*RAD,dn=(b.lng-a.lng)*RAD,h=Math.sin(dl/2)**2+Math.cos(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b){const y=Math.sin((b.lng-a.lng)*RAD)*Math.cos(b.lat*RAD),x=Math.cos(a.lat*RAD)*Math.sin(b.lat*RAD)-Math.sin(a.lat*RAD)*Math.cos(b.lat*RAD)*Math.cos((b.lng-a.lng)*RAD);return(Math.atan2(y,x)/RAD+360)%360}
+function shifted(p,m,deg){if(deg==null||!m)return{lat:p.lat,lng:p.lng,moved:false};const h=deg*RAD;return{lat:p.lat+m*Math.cos(h)/111320,lng:p.lng+m*Math.sin(h)/(111320*Math.cos(p.lat*RAD)),moved:true}}
+function onFix(g){const c=g.coords,np={lat:c.latitude,lng:c.longitude,acc:c.accuracy};
+  if(prevPos&&dist(prevPos,np)>3){heading=bearing(prevPos,np);prevPos=np}else if(!prevPos)prevPos=np;
+  if(c.heading!=null&&!isNaN(c.heading)&&c.speed>1)heading=c.heading;pos=np;
+  $("gchip").textContent="GPS ±"+Math.round(np.acc)+"m";$("gchip").classList.add("ok");checkAhead();updateMe()}
+
+// ---------- camera ----------
+function stopCam(){running=false;if(video&&video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());
+  releaseGPS();$("camBtn").textContent=t("sc");$("camBtn").classList.remove("stop")}
+$("camBtn").onclick=async()=>{
+  if(!session)return toast("Model not loaded yet");if(running)return stopCam();
+  try{video=document.createElement("video");video.playsInline=true;video.muted=true;
+    video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});await video.play()}
+  catch(e){return toast("Camera: "+e.message+" (needs https or localhost)")}
+  ensureGPS();
+  running=true;hist=[];heading=null;prevPos=null;$("camBtn").textContent=t("xc");$("camBtn").classList.add("stop");
+  $("empty").hidden=$("fps").hidden=$("cnt").hidden=false;loop();
+};
+async function loop(){let last=performance.now();
+  while(running){const w=video.videoWidth,h=video.videoHeight,boxes=confirmBoxes(await detect(video,w,h));draw(video,w,h,boxes);
+    const now=performance.now();$("fps").textContent=(1000/(now-last)).toFixed(1)+" FPS";last=now;
+    $("cnt").textContent=boxes.length+(boxes.length===1?" pothole":" potholes");
+    if($("auto").checked&&boxes.length)autoSave(boxes);await new Promise(requestAnimationFrame)}}
+$("file").onchange=async e=>{if(!session||!e.target.files[0])return;stopCam();
+  const img=new Image();img.src=URL.createObjectURL(e.target.files[0]);await img.decode();
+  const t=performance.now(),w=img.naturalWidth,h=img.naturalHeight,boxes=await detect(img,w,h);draw(img,w,h,boxes);
+  $("empty").hidden=$("fps").hidden=$("cnt").hidden=false;$("fps").textContent=Math.round(performance.now()-t)+" ms";
+  $("cnt").textContent=boxes.length+(boxes.length===1?" pothole":" potholes")};
+
+// ---------- saving ----------
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(a.currentTime+.12)}catch(e){}}
+function thumb(){const c=document.createElement("canvas");c.width=160;c.height=Math.round(160*view.height/view.width);c.getContext("2d").drawImage(view,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.6)}
+function autoSave(boxes){
+  if(!pos)return;const sp=shifted(pos,+$("ahead").value,heading);if(log.some(r=>dist(r,sp)<12))return;
+  const top=boxes.reduce((a,b)=>ORD[b.sev]>ORD[a.sev]?b:a);
+  log.push({id:Date.now(),t:new Date().toISOString(),lat:+sp.lat.toFixed(6),lng:+sp.lng.toFixed(6),acc:Math.round(pos.acc),sev:top.sev,score:+top.s.toFixed(2),adj:sp.moved,status:"open",img:thumb()});
+  store.set(log);toast("📍 Pothole saved ("+top.sev+")");if($("alert").checked){beep();navigator.vibrate&&navigator.vibrate(200)}render();
+}
+window.demo=()=>{const c=pos||{lat:17.385,lng:78.4867},s=["low","medium","high","medium","high","low"];
+  for(let i=0;i<14;i++)log.push({id:Date.now()+i,t:new Date(Date.now()-i*36e5).toISOString(),lat:+(c.lat+(Math.random()-.5)*.02).toFixed(6),lng:+(c.lng+(Math.random()-.5)*.02).toFixed(6),acc:8,sev:s[i%6],score:+(.5+Math.random()*.4).toFixed(2),adj:true,status:"open",demo:true});
+  store.set(log);render();toast("Demo data added")};
+
+// ---------- reports ----------
+window.cycle=id=>{const r=log.find(x=>x.id===id),n={open:"reported",reported:"fixed",fixed:"open"};r.status=n[r.status];store.set(log);render()};
+window.del=id=>{log=log.filter(r=>r.id!==id);store.set(log);render()};
+window.report=async id=>{const r=log.find(x=>x.id===id),
+  txt=`Pothole report (${r.sev} severity)\nLocation: https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}\nDetected: ${new Date(r.t).toLocaleString()}\nDetected automatically by RoadGuard AI. Please inspect and repair.`;
+  try{if(navigator.share)await navigator.share({title:"Pothole report",text:txt});else{await navigator.clipboard.writeText(txt);toast("Report copied. Paste it into an email or complaint form")}}catch(e){}
+  if(r.status==="open"){r.status="reported";store.set(log);render()}};
+$("clr").onclick=()=>{if(log.length&&window.confirm("Delete all saved detections?")){log=[];store.set(log);render()}};
+$("csv").onclick=()=>{const rows=["id,time,lat,lng,accuracy_m,severity,score,status",...log.map(r=>[r.id,r.t,r.lat,r.lng,r.acc,r.sev,r.score,r.status].join(","))];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"}));a.download="potholes.csv";a.click()};
+
+// ---------- render ----------
+function render(){
+  const n=log.length,c={low:0,medium:0,high:0};log.forEach(r=>c[r.sev]++);
+  $("s1").textContent=n;$("s2").textContent=c.high;$("s3").textContent=log.filter(r=>r.status==="fixed").length;
+  ["low","medium","high"].forEach((k,i)=>$("b"+(i+1)).style.width=(n?c[k]/n*100:0)+"%");
+  const w=log.filter(r=>r.status!=="fixed").sort((a,b)=>ORD[b.sev]-ORD[a.sev]||b.score-a.score).slice(0,3);
+  $("worst").innerHTML=w.length?w.map(r=>`<div class="item"><div class="m"><b><span class="dot" style="background:${COL[r.sev]}"></span>${r.sev}</b><br>${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</div></div>`).join(""):'<p style="color:var(--mut)">No potholes yet. Start scanning.</p>';
+  $("list").innerHTML=n?log.slice().reverse().map(r=>`<div class="item">${r.img?`<img src="${r.img}">`:'<div class="ph"></div>'}
+    <div class="m"><b>${r.sev}</b> ${(r.score*100)|0}%<span class="tag ${r.status}" onclick="cycle(${r.id})">${t(r.status)}</span><br>${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}<br>${new Date(r.t).toLocaleString()}${r.demo?" · demo":""}</div>
+    <button class="ib" onclick="report(${r.id})" title="Share report">📤</button><button class="ib" onclick="del(${r.id})">✕</button></div>`).join(""):'<p style="color:var(--mut)">Nothing saved yet.</p>';
+  $("filters").innerHTML=["all","low","medium","high","open only"].map(f=>`<button class="fb ${filt===f?"on":""}" onclick="setF('${f}')">${f}</button>`).join("");
+  if(map){layer.clearLayers();const v=log.filter(r=>filt==="all"||(filt==="open only"?r.status!=="fixed":r.sev===filt));
+    v.forEach(r=>{L.circle([r.lat,r.lng],{radius:25,stroke:false,fillColor:COL[r.sev],fillOpacity:.2}).addTo(layer);
+      L.circleMarker([r.lat,r.lng],{radius:7,color:"#fff",weight:2,fillColor:COL[r.sev],fillOpacity:1}).bindPopup(`<b>${r.sev}</b> · ${r.status}<br>${new Date(r.t).toLocaleString()}`).addTo(layer)});
+    if(v.length)map.fitBounds(v.map(r=>[r.lat,r.lng]),{maxZoom:17,padding:[30,30]})}
+}
+window.setF=f=>{filt=f;render()};
+function initMap(){map=L.map("map").setView([17.385,78.4867],12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map);render();updateMe()}
+
+// ---------- ui ----------
+window.go=t=>{if(t==="map")ensureGPS();else releaseGPS();document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));
+  if(t==="map"){if(!map)initMap();setTimeout(()=>map.invalidateSize(),50)}};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+$("conf").oninput=()=>$("cv").textContent=$("conf").value;$("top").oninput=()=>$("tv").textContent=$("top").value+"%";
+$("minsz").oninput=()=>$("sv").textContent=($("minsz").value/10)+"%";$("ahead").oninput=()=>$("av").textContent=$("ahead").value+" m";
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2800)}
+// ---------- live location on the map ----------
+let me,meAcc,followed=false;
+function updateMe(){
+  if(!map||!pos)return;
+  const ll=[pos.lat,pos.lng];
+  if(!me){
+    me=L.circleMarker(ll,{radius:9,color:"#fff",weight:3,fillColor:"#3b82f6",fillOpacity:1}).addTo(map).bindPopup(t("you"));
+    meAcc=L.circle(ll,{radius:pos.acc,stroke:false,fillColor:"#3b82f6",fillOpacity:.15}).addTo(map);
+  }else{me.setLatLng(ll);meAcc.setLatLng(ll);meAcc.setRadius(pos.acc)}
+  if(!followed){followed=true;map.setView(ll,16)}   // centre on you the first time
+}
+window.locate=()=>{
+  ensureGPS();
+  if(pos&&map){map.setView([pos.lat,pos.lng],17);me&&me.openPopup()}
+  else toast("Finding your location… please allow location access");
+};
+// ---------- v1.1: pothole-ahead warning ----------
+function ensureGPS(){if(watchId==null&&navigator.geolocation)watchId=navigator.geolocation.watchPosition(onFix,()=>{$("gchip").textContent="GPS denied"},{enableHighAccuracy:true})}
+function releaseGPS(){if(watchId!=null&&!running&&!$("warnon").checked){navigator.geolocation.clearWatch(watchId);watchId=null;$("warn").hidden=true}}
+const warned={};
+function checkAhead(){
+  if(!$("warnon").checked||!pos)return;
+  let best=null;
+  for(const r of log){
+    if(r.demo||r.status==="fixed"||Date.now()-r.id<30000)continue;   // skip demo, fixed, and ones just saved
+    const d=dist(pos,r);if(d>60)continue;
+    if(heading!=null){let a=Math.abs(bearing(pos,r)-heading);if(a>180)a=360-a;if(a>50&&d>15)continue}   // only potholes in front
+    if(!best||d<best.d)best={r,d};
+  }
+  const w=$("warn");if(!best){w.hidden=true;return}
+  w.hidden=false;w.textContent="⚠️ "+t("pa")+" · "+Math.round(best.d)+" m ("+best.r.sev+")";
+  if(!warned[best.r.id]||Date.now()-warned[best.r.id]>60000){warned[best.r.id]=Date.now();beep();navigator.vibrate&&navigator.vibrate([200,100,200])}
+}
+$("warnon").onchange=()=>{if($("warnon").checked){ensureGPS();toast(t("wl"))}else{$("warn").hidden=true;releaseGPS()}};
+
+// ---------- labels ----------
+const T={en:{nh:"Home",ns:"Scan",nm:"Map",nr:"Reports",h1:"Safer roads,<br>one scan at a time.",hp:"Your phone detects potholes live, tags them with GPS and severity, and builds a repair map.",ss:"Start scanning →",st1:"Potholes found",st2:"High severity",st3:"Fixed",sm:"Severity mix",wsp:"Worst spots",sc:"Start camera",xc:"Stop camera",tp:"Test a photo",wl:"Warn me about saved potholes ahead (works with the camera off)",pa:"Pothole ahead",you:"You are here",open:"open",reported:"reported",fixed:"fixed"}};
+const lang="en";
+const t=k=>(T[lang]&&T[lang][k])||T.en[k]||k;
+function applyLang(){
+  document.querySelectorAll("[data-i]").forEach(e=>e.innerHTML=t(e.dataset.i));
+  $("camBtn").textContent=t(running?"xc":"sc");
+  render();
+}
+
+
+// ---------- v1.1: offline install ----------
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+applyLang();
+</script>
+</body>
+</html>
